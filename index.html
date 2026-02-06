@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Cookie Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #fdf6ec;
+      --card: #ffffff;
+      --primary: #d2691e;
+      --primary-dark: #a0522d;
+      --text: #3e2723;
+      --text-light: #795548;
+      --border: #e8d5c0;
+      --shadow: 0 2px 12px rgba(62,39,35,0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 20px 24px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+
+    nav {
+      display: flex;
+      gap: 0;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 68px;
+      z-index: 9;
+    }
+
+    nav button {
+      flex: 1;
+      padding: 14px 8px;
+      border: none;
+      background: transparent;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-light);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+
+    nav button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .page { display: none; padding: 24px; max-width: 600px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    /* --- Log Page --- */
+    .today-display {
+      text-align: center;
+      margin-bottom: 24px;
+      color: var(--text-light);
+      font-size: 0.95rem;
+    }
+
+    .counter-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 40px 24px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .counter-card .label {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-light);
+      margin-bottom: 8px;
+    }
+
+    .counter-card .count {
+      font-size: 5rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .counter-controls {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .counter-controls button {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: none;
+      font-size: 2.5rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .counter-controls button:active {
+      transform: scale(0.92);
+    }
+
+    .btn-add {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 12px rgba(210,105,30,0.35);
+    }
+
+    .btn-sub {
+      background: var(--card);
+      color: var(--primary);
+      border: 2px solid var(--border) !important;
+      box-shadow: var(--shadow);
+    }
+
+    .quick-add {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .quick-add button {
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.1s;
+    }
+
+    .quick-add button:active { transform: scale(0.95); }
+
+    /* --- History Page --- */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .history-item .date {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .history-item .weekday {
+      color: var(--text-light);
+      font-size: 0.8rem;
+    }
+
+    .history-item .cookies {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--primary);
+      min-width: 60px;
+      text-align: right;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 0.2s;
+    }
+
+    .delete-btn:hover, .delete-btn:active { color: #e53935; }
+
+    /* --- Reports Page --- */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-card .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    .chart-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .chart-card h3 {
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      color: var(--text-light);
+    }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      height: 220px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-light);
+    }
+
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Cookie Tracker</h1>
+</header>
+
+<nav>
+  <button class="active" data-page="log">Log</button>
+  <button data-page="history">History</button>
+  <button data-page="reports">Reports</button>
+</nav>
+
+<!-- Log Page -->
+<div id="page-log" class="page active">
+  <div class="today-display" id="today-date"></div>
+
+  <div class="counter-card">
+    <div class="label">Cookies today</div>
+    <div class="count" id="today-count">0</div>
+  </div>
+
+  <div class="counter-controls">
+    <button class="btn-sub" id="btn-minus" aria-label="Remove one cookie">-</button>
+    <button class="btn-add" id="btn-plus" aria-label="Add one cookie">+</button>
+  </div>
+
+  <div class="quick-add">
+    <button data-amount="2">+2</button>
+    <button data-amount="3">+3</button>
+    <button data-amount="5">+5</button>
+  </div>
+</div>
+
+<!-- History Page -->
+<div id="page-history" class="page">
+  <div id="history-list" class="history-list"></div>
+</div>
+
+<!-- Reports Page -->
+<div id="page-reports" class="page">
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="stat-today">0</div>
+      <div class="stat-label">Today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-week">0</div>
+      <div class="stat-label">This week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-avg">0</div>
+      <div class="stat-label">Daily avg</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-label">All time</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Last 7 days</h3>
+    <div class="chart-container">
+      <canvas id="chart-week"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Last 30 days</h3>
+    <div class="chart-container">
+      <canvas id="chart-month"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- Data layer ---
+  const STORAGE_KEY = 'cookie_tracker_data';
+
+  function loadData() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch { return {}; }
+  }
+
+  function saveData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function getCount(dateKey) {
+    return loadData()[dateKey] || 0;
+  }
+
+  function setCount(dateKey, count) {
+    const data = loadData();
+    if (count <= 0) {
+      delete data[dateKey];
+    } else {
+      data[dateKey] = count;
+    }
+    saveData(data);
+  }
+
+  // --- Navigation ---
+  document.querySelectorAll('nav button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('page-' + btn.dataset.page).classList.add('active');
+
+      if (btn.dataset.page === 'history') renderHistory();
+      if (btn.dataset.page === 'reports') renderReports();
+    });
+  });
+
+  // --- Log Page ---
+  function updateTodayDisplay() {
+    const now = new Date();
+    document.getElementById('today-date').textContent = now.toLocaleDateString('en-US', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+    document.getElementById('today-count').textContent = getCount(todayKey());
+  }
+
+  function addCookies(n) {
+    const key = todayKey();
+    const current = getCount(key);
+    setCount(key, Math.max(0, current + n));
+    updateTodayDisplay();
+  }
+
+  document.getElementById('btn-plus').addEventListener('click', () => addCookies(1));
+  document.getElementById('btn-minus').addEventListener('click', () => addCookies(-1));
+  document.querySelectorAll('.quick-add button').forEach(btn => {
+    btn.addEventListener('click', () => addCookies(parseInt(btn.dataset.amount)));
+  });
+
+  // --- History Page ---
+  function renderHistory() {
+    const data = loadData();
+    const container = document.getElementById('history-list');
+    const keys = Object.keys(data).sort().reverse();
+
+    if (keys.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">&#127850;</div><p>No cookies logged yet.<br>Start tracking on the Log tab!</p></div>';
+      return;
+    }
+
+    container.innerHTML = keys.map(dateKey => {
+      const d = new Date(dateKey + 'T12:00:00');
+      const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
+      const display = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return `<div class="history-item">
+        <div><div class="date">${display}</div><div class="weekday">${weekday}</div></div>
+        <div class="history-actions">
+          <span class="cookies">${data[dateKey]}</span>
+          <button class="delete-btn" data-date="${dateKey}" aria-label="Delete entry">&times;</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    container.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.date;
+        setCount(key, 0);
+        renderHistory();
+        updateTodayDisplay();
+      });
+    });
+  }
+
+  // --- Reports Page ---
+  let weekChart = null;
+  let monthChart = null;
+
+  function getLast(n) {
+    const data = loadData();
+    const labels = [];
+    const values = [];
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      labels.push(label);
+      values.push(data[key] || 0);
+    }
+    return { labels, values };
+  }
+
+  function renderReports() {
+    const data = loadData();
+    const allValues = Object.values(data);
+    const total = allValues.reduce((s, v) => s + v, 0);
+    const days = allValues.length || 1;
+
+    document.getElementById('stat-today').textContent = getCount(todayKey());
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-avg').textContent = (total / days).toFixed(1);
+
+    // This week (Mon-Sun)
+    const now = new Date();
+    let weekTotal = 0;
+    const dow = (now.getDay() + 6) % 7; // 0=Mon
+    for (let i = 0; i <= dow; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - (dow - i));
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      weekTotal += data[key] || 0;
+    }
+    document.getElementById('stat-week').textContent = weekTotal;
+
+    // Charts
+    const chartOpts = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } },
+        x: { ticks: { maxRotation: 45, font: { size: 11 } } }
+      }
+    };
+
+    const week = getLast(7);
+    if (weekChart) weekChart.destroy();
+    weekChart = new Chart(document.getElementById('chart-week'), {
+      type: 'bar',
+      data: {
+        labels: week.labels,
+        datasets: [{ data: week.values, backgroundColor: '#d2691e', borderRadius: 6, maxBarThickness: 40 }]
+      },
+      options: chartOpts
+    });
+
+    const month = getLast(30);
+    if (monthChart) monthChart.destroy();
+    monthChart = new Chart(document.getElementById('chart-month'), {
+      type: 'line',
+      data: {
+        labels: month.labels,
+        datasets: [{
+          data: month.values,
+          borderColor: '#d2691e',
+          backgroundColor: 'rgba(210,105,30,0.1)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+          pointHoverRadius: 5
+        }]
+      },
+      options: chartOpts
+    });
+  }
+
+  // --- Init ---
+  updateTodayDisplay();
+</script>
+
+</body>
+</html>
